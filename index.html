@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>The Cars World</title>
+    <script src='https://cdn.tailwindcss.com'></script>
+    <link href='https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap' rel='stylesheet'>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #050505; color: white; margin: 0; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glow-text { text-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+        .hero-bg { background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.8)), url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1920&q=80'); background-size: cover; background-position: center; height: 100vh; }
+        .categories-bg { background: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1920&q=80'); background-size: cover; background-position: center; }
+        .logo-container { background: white; padding: 12px; border-radius: 15px; height: 90px; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+        .brand-logo { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .card-hover:hover { transform: translateY(-5px); border-color: #3b82f6; transition: all 0.3s; }
+        
+        /* Custom scrollbar for modal content if it gets too long */
+        .modal-scroll::-webkit-scrollbar { width: 6px; }
+        .modal-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 10px; }
+        .modal-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id='app'>
+        <nav class='fixed top-0 w-full z-40 px-8 py-4 flex justify-between items-center glass'>
+            <div class='text-xl font-black glow-text cursor-pointer' onclick='showPage("hero")'>THE CARS WORLD</div>
+            <div class='flex gap-4 items-center'>
+                <button onclick='showPage("hero")' class='text-sm font-bold uppercase tracking-widest'>Home</button>
+                <button onclick='showPage("categories")' class='text-sm font-bold uppercase tracking-widest'>Showroom</button>
+            </div>
+        </nav>
+
+        <section id='hero' class='flex flex-col items-center justify-center text-center hero-bg'>
+            <h1 class='text-5xl md:text-7xl font-black mb-4 glow-text'>THE CARS WORLD</h1>
+            <button onclick='showPage("categories")' class='mt-4 inline-flex items-center gap-3 px-8 py-4 bg-blue-600 text-white rounded-full font-bold uppercase tracking-widest hover:bg-blue-500 transition'>
+                <span class='text-xl'>🚗</span>
+                <span>ENTER SHOWROOM</span>
+            </button>
+            <p class='text-sm uppercase tracking-widest opacity-80 mt-4'>by Rubab</p>
+        </section>
+
+        <section id='categories' class='hidden categories-bg pt-24 p-8 min-h-screen'>
+            <h2 class='text-3xl font-bold mb-8 text-center'>Select Body Style</h2>
+            <div class='grid grid-cols-2 md:grid-cols-5 gap-4' id='category-grid'></div>
+        </section>
+
+        <section id='brands' class='hidden pt-24 p-8 min-h-screen bg-black'>
+            <button onclick='showPage("categories")' class='text-blue-400 mb-6'>← Back</button>
+            <div class='grid grid-cols-2 md:grid-cols-5 gap-4' id='brand-grid'></div>
+        </section>
+
+        <section id='listings' class='hidden pt-24 p-8 min-h-screen'>
+            <button onclick='showPage("brands")' class='text-blue-400 mb-6'>← Back to Brands</button>
+            <div class='grid grid-cols-2 md:grid-cols-4 gap-4' id='listing-grid'></div>
+        </section>
+    </div>
+
+    <!-- Modal Popup for Car Details -->
+    <div id='details-modal' class='hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4'>
+        <div class='bg-[#111] rounded-3xl border border-white/10 shadow-2xl max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto modal-scroll'>
+            <button onclick='closeModal()' class='absolute top-4 right-6 text-white/50 hover:text-white text-4xl leading-none z-10'>&times;</button>
+            
+            <div class='mb-4 pr-8'>
+                <h2 id='modal-title' class='text-3xl font-bold'></h2>
+                <p id='modal-subtitle' class='text-sm text-blue-400 font-semibold mt-1'></p>
+            </div>
+            
+            <div id='modal-content' class='mt-4'>
+                <!-- Content injected via JS -->
+            </div>
+            
+            <button onclick='closeModal()' class='mt-6 w-full py-3 bg-blue-600 hover:bg-blue-500 transition rounded-full text-white font-bold uppercase tracking-wider'>
+                Close Details
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const categories = [
+            { name: 'Hatchback', icon: '🚗' },
+            { name: 'Sedan', icon: '🚘' },
+            { name: 'SUV', icon: '⛰️' },
+            { name: 'Pickup', icon: '🚚' },
+            { name: 'MPV', icon: '🚐' },
+            { name: 'Jeeps', icon: '🚙' },
+            { name: 'Hybrid', icon: '🌿' },
+            { name: 'Electric', icon: '⚡' },
+            { name: 'Luxury', icon: '👑' }
+        ];
+
+        const categoryBrandMap = {
+            'Hatchback': ['Suzuki', 'Kia', 'United'],
+            'Sedan': ['Toyota', 'Honda', 'Changan', 'Proton', 'Hyundai', 'Porsche'],
+            'SUV': ['Toyota', 'Kia', 'Hyundai', 'MG', 'Haval', 'Proton', 'DFSK', 'Mercedes-Benz', 'Lexus', 'Porsche', 'Land Rover'],
+            'Pickup': ['Toyota', 'Isuzu', 'JAC', 'GWM'],
+            'MPV': ['Toyota', 'Changan', 'Hyundai', 'Kia'], 
+            'Jeeps': ['Toyota', 'Suzuki', 'GWM'], 
+            'Hybrid': ['Toyota', 'Kia', 'Hyundai', 'Haval', 'MG', 'GWM', 'Lexus'],
+            'Electric': ['BYD', 'MG', 'Deepal', 'Dongfeng', 'Audi'],
+            'Luxury': ['Mercedes-Benz', 'BMW', 'Audi', 'Lexus', 'Porsche', 'Land Rover', 'Toyota']
+        };
+
+        const defaultImg = 'https://images.unsplash.com/photo-1542362567-b05200219546?w=500';
+
+        const carData = {
+            'Toyota': [
+                { name: 'Corolla', category: ['Sedan'], price: '7.5M', img: 'COROLLA.jfif', engine: '1598cc / 1798cc', horsepower: '121 HP / 138 HP', torque: '154 Nm / 173 Nm', transmission: '6-Speed Manual / CVT', fuel: 'Petrol', seating: '5 Persons', mileage: '11–15 km/L', driveType: 'FWD', keyFeatures: '7 Airbags (selected variants), Cruise Control, Sunroof, Smart Entry, Push Start, LED Headlamps, Vehicle Stability Control' },
+                { name: 'Yaris', category: ['Sedan'], price: '5.9M', img: 'YARIS.jfif', engine: '1329cc / 1496cc', horsepower: '98 HP / 106 HP', torque: '123 Nm / 140 Nm', transmission: '5-Speed Manual / CVT', fuel: 'Petrol', seating: '5 Persons', mileage: '13–16 km/L', driveType: 'FWD', keyFeatures: 'ABS, Vehicle Stability Control, Traction Control, Hill Assist, Airbags, Touchscreen, Reverse Camera, Cruise Control (selected variants)' },
+                { name: 'Fortuner', category: ['SUV'], price: '26.5M', img: 'FORTUNER.jfif', engine: '2694cc Petrol', horsepower: '164 HP', torque: '245 Nm', seating: '7 Persons', driveType: '4x2 / 4x4' },
+                { name: 'Hilux Revo', category: ['Pickup'], price: 'TBA', img: 'HILUX.jfif', engine: '2755cc Turbo Diesel', horsepower: '201 HP', torque: '500 Nm (Automatic) / 420 Nm (Manual)', transmission: '6-Speed Manual / 6-Speed Automatic', fuel: 'Diesel', seating: '5 Persons', mileage: '9–12 km/L', driveType: '4x2 / 4x4', keyFeatures: '7 Airbags, Vehicle Stability Control, Hill Assist, Downhill Assist, Push Start, Cruise Control, LED Headlamps, 360° Camera' },
+                { name: 'Avanza', category: ['MPV'], price: 'TBA', img: 'AVANZA.jfif', engine: '1496cc Petrol', horsepower: '103 HP', torque: '136 Nm', transmission: '4-Speed Automatic', fuel: 'Petrol', seating: '7 Persons', mileage: '10–13 km/L', driveType: 'RWD', keyFeatures: 'Dual Airbags, ABS, Rear Parking Sensors, Touchscreen Infotainment, Rear AC Vents' },
+                { name: 'Veloz', category: ['MPV'], price: 'TBA', img: 'VELOZ.jfif', engine: '1496cc Petrol', horsepower: '105 HP', torque: '138 Nm', transmission: 'CVT', fuel: 'Petrol', seating: '7 Persons', mileage: '13–16 km/L', driveType: 'FWD', keyFeatures: 'Toyota Safety Sense, 6 Airbags, Wireless Charger, 360° Camera, Apple CarPlay, Android Auto, Ambient Lighting' },
+                { name: 'Land Cruiser Prado', category: ['Jeeps'], price: '45.0M', img: 'PRADO.jfif', engine: '2755cc Turbo Diesel / 2694cc Petrol', horsepower: '201 HP (Diesel) / 164 HP (Petrol)', torque: '500 Nm (Diesel) / 245 Nm (Petrol)', transmission: '8-Speed Automatic', fuel: 'Diesel / Petrol', seating: '7 Persons', mileage: '8–11 km/L', driveType: 'Full-Time 4WD', keyFeatures: 'Toyota Safety Sense, Crawl Control, Multi-Terrain Select, Hill Assist Control, 360° Camera, Leather Seats, Panoramic Sunroof, Wireless Charging' },
+                { name: 'Land Cruiser', category: ['Jeeps'], price: '85.0M', img: 'LANDCRUISER.jfif', engine: '3445cc Twin-Turbo V6 Diesel', horsepower: '304 HP', torque: '700 Nm', transmission: '10-Speed Automatic', fuel: 'Diesel', seating: '7 Persons', mileage: '7–10 km/L', driveType: 'Full-Time 4WD', keyFeatures: 'Multi-Terrain Monitor, Crawl Control, Adaptive Variable Suspension, 360° Camera, JBL Premium Sound System, Ventilated & Heated Seats, Wireless Charger, Toyota Safety Sense' },
+                { name: 'Corolla Cross Hybrid', category: ['SUV', 'Hybrid'], price: '12.2M', img: 'COROLLACROSS.jfif', engine: '1798cc Hybrid', horsepower: '121 HP (Combined)', torque: '142 Nm (Engine)', transmission: 'e-CVT', fuel: 'Hybrid', seating: '5 Persons', mileage: '22–24 km/L', driveType: 'FWD', keyFeatures: 'Toyota Safety Sense, 7 Airbags, Wireless Charger, 360° Camera' },
+                { name: 'Prius', category: ['Hybrid'], price: 'TBA', img: 'PRIUS.jfif', engine: '1798cc Hybrid', horsepower: '151 HP (Combined)', torque: '188 Nm', transmission: 'e-CVT', fuel: 'Hybrid', seating: '5 Persons', mileage: '24–30 km/L', driveType: 'FWD', keyFeatures: 'Toyota Safety Sense, Digital Cluster, Adaptive Cruise Control, Lane Keep Assist, Wireless Charging, LED Headlamps.' },
+                { name: 'Aqua', category: ['Hybrid'], price: 'TBA', img: 'AQUA.jfif', engine: '1490cc Hybrid', horsepower: '91 HP (Combined)', torque: '120 Nm', transmission: 'e-CVT', fuel: 'Hybrid', seating: '5 Persons', mileage: '24–28 km/L', driveType: 'FWD', keyFeatures: 'Push Start, Climate Control, Toyota Safety Sense (selected variants), Hill Start Assist, Traction Control, LED Headlamps.' },
+                
+                // Toyota Luxury Added
+                { name: 'Camry', category: ['Sedan', 'Luxury', 'Hybrid'], price: 'TBA', img: 'CAMRY.jfif', engine: '2487cc Hybrid', horsepower: '227 HP (Combined)', torque: '221 Nm', transmission: 'e-CVT', fuel: 'Hybrid', seating: '5 Persons', mileage: '20–25 km/L', topSpeed: '180 km/h', driveType: 'FWD', keyFeatures: 'Toyota Safety Sense, Panoramic Sunroof, 12.3-inch Infotainment Display, JBL Premium Audio, Wireless Apple CarPlay & Android Auto, Wireless Charging, Ventilated & Heated Seats, Dual-Zone Climate Control, Adaptive Cruise Control, 360° Camera' },
+                { name: 'Crown', category: ['Sedan', 'Luxury', 'Hybrid'], price: 'TBA', img: 'CROWN.jfif', engine: '2393cc Turbo Hybrid', horsepower: '349 HP (Combined)', torque: '550 Nm', transmission: '6-Speed Automatic Hybrid', fuel: 'Hybrid', seating: '5 Persons', mileage: '18–22 km/L', topSpeed: '180 km/h', driveType: 'E-Four AWD', keyFeatures: 'Toyota Safety Sense 3.0, Panoramic Sunroof, 12.3-inch Digital Instrument Cluster, JBL Premium Audio, 360° Camera, Adaptive Cruise Control, Lane Keep Assist, Heated & Ventilated Seats, Wireless Charging, Ambient Lighting' }
+            ],
+            'Mercedes-Benz': [
+                { name: 'C-Class', category: ['Luxury'], price: 'TBA', img: 'CCLASS.jfif', engine: '1496cc Turbo', horsepower: '170 HP', torque: '250 Nm', transmission: '9-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'MBUX Infotainment, Ambient Lighting, Sunroof, Digital Cluster, Wireless Charging' },
+                { name: 'E-Class', category: ['Luxury'], price: 'TBA', img: 'ECLASS.jfif', engine: '1999cc Turbo', horsepower: '204 HP', torque: '320 Nm', transmission: '9-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Burmester Audio, Panoramic Sunroof, 360° Camera, ADAS' },
+                { name: 'S-Class', category: ['Luxury'], price: 'TBA', img: 'SCLASS.jfif', engine: '2999cc Turbo', horsepower: '367 HP', torque: '500 Nm', transmission: '9-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Rear Executive Seats, Massage Seats, MBUX, Air Suspension, 360° Camera' },
+                { name: 'G-Class', category: ['Luxury', 'SUV'], price: 'TBA', img: 'GCLASS.jfif', engine: 'G 500: 2999cc / AMG G 63: 3982cc', horsepower: '443 HP / 577 HP', torque: '560 Nm / 850 Nm', transmission: '9-Speed Automatic (9G-TRONIC)', fuel: 'Petrol', seating: '5 Persons', mileage: '6–8 km/L', topSpeed: '210 km/h / 240 km/h', driveType: 'AWD (4MATIC)', keyFeatures: 'Triple Differential Lock, AMG Performance Exhaust, Burmester 3D Surround Sound, Panoramic Sunroof, 360° Camera, Adaptive Cruise Control, Blind Spot Assist, Lane Keeping Assist, Ventilated & Heated Seats, Ambient Lighting, MBUX, Wireless Charging' }
+            ],
+            'BMW': [
+                { name: '3 Series', category: ['Luxury'], price: 'TBA', img: '3SERIES.jfif', engine: '1998cc Turbo', horsepower: '255 HP', torque: '400 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Live Cockpit, Ambient Lighting, Parking Assistant' },
+                { name: '5 Series', category: ['Luxury'], price: 'TBA', img: '5SERIES.jfif', engine: '1998cc Turbo', horsepower: '255 HP', torque: '400 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Curved Display, Harman Kardon Audio, Panoramic Roof' },
+                { name: '7 Series', category: ['Luxury'], price: 'TBA', img: '7SERIES.jfif', engine: '2998cc Turbo', horsepower: '375 HP', torque: '520 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Executive Lounge Seats, 31-inch Theatre Screen, Air Suspension' }
+            ],
+            'Audi': [
+                { name: 'A4', category: ['Luxury'], price: 'TBA', img: 'A4.jfif', engine: '1984cc Turbo', horsepower: '201 HP', torque: '320 Nm', transmission: '7-Speed S tronic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Virtual Cockpit, Sunroof, LED Matrix Lights' },
+                { name: 'A6', category: ['Luxury'], price: 'TBA', img: 'A6.jfif', engine: '1984cc Turbo', horsepower: '245 HP', torque: '370 Nm', transmission: '7-Speed S tronic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: '360° Camera, Ambient Lighting, MMI Touch Display' },
+                { name: 'Q8 e-tron', category: ['Luxury', 'Electric'], price: 'TBA', img: 'Q8ETRON.jfif', battery: '114 kWh', horsepower: '402 HP', range: '600 km', transmission: 'Automatic', fuel: 'Electric', seating: '5 Persons', keyFeatures: 'Virtual Cockpit, Panoramic Roof, ADAS' }
+            ],
+            'Lexus': [
+                { name: 'ES300h', category: ['Luxury', 'Hybrid'], price: 'TBA', img: 'ES300H.jfif', engine: '2487cc Hybrid', horsepower: '215 HP', torque: '221 Nm', transmission: 'e-CVT', fuel: 'Hybrid', seating: '5 Persons', mileage: '20–23 km/L', keyFeatures: 'Mark Levinson Audio, Lexus Safety System+, Sunroof' },
+                { name: 'RX350', category: ['Luxury', 'SUV'], price: 'TBA', img: 'RX350.jfif', engine: '2393cc Turbo', horsepower: '275 HP', torque: '430 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', keyFeatures: 'Panoramic Roof, 360° Camera, Leather Seats' },
+                { name: 'LX600', category: ['Luxury', 'SUV'], price: 'TBA', img: 'LX600.jfif', engine: '3445cc Twin-Turbo V6', horsepower: '409 HP', torque: '650 Nm', transmission: '10-Speed Automatic', fuel: 'Petrol', seating: '7 Persons', keyFeatures: 'Crawl Control, Air Suspension, Luxury Interior' }
+            ],
+            'Porsche': [
+                { name: 'Macan', category: ['Luxury', 'SUV'], price: 'TBA', img: 'MACAN.jfif', engine: '1984cc Turbo', horsepower: '261 HP', torque: '400 Nm', fuel: 'Petrol', seating: '5 Persons' },
+                { name: 'Cayenne', category: ['Luxury', 'SUV'], price: 'TBA', img: 'CAYENNE.jfif', engine: '2995cc Turbo', horsepower: '348 HP', torque: '500 Nm', fuel: 'Petrol', seating: '5 Persons' },
+                { name: 'Panamera', category: ['Luxury', 'Sedan'], price: 'TBA', img: 'PANAMERA.jfif', engine: '2894cc Twin-Turbo', horsepower: '348 HP', torque: '500 Nm', fuel: 'Petrol', seating: '5 Persons' }
+            ],
+            'Land Rover': [
+                { name: 'Range Rover Autobiography', category: ['Luxury', 'SUV'], price: 'TBA', img: 'RRAUTOBIOGRAPHY.jfif', engine: '2997cc Turbo', horsepower: '394 HP', torque: '550 Nm', fuel: 'Petrol', seating: '5 Persons' },
+                { name: 'Range Rover Sport', category: ['Luxury', 'SUV'], price: 'TBA', img: 'RRSPORT.jfif', engine: '2997cc Turbo', horsepower: '355 HP', torque: '500 Nm', fuel: 'Petrol', seating: '5 Persons' },
+                { name: 'Defender', category: ['Luxury', 'SUV'], price: 'TBA', img: 'DEFENDER.jfif', engine: '2997cc Turbo', horsepower: '395 HP', torque: '550 Nm', fuel: 'Petrol', seating: '5–7 Persons' }
+            ],
+            // Keep existing general categories intact for non-luxury references
+            'Suzuki': [
+                { name: 'Alto', category: ['Hatchback'], price: '3.8M', img: 'ALTO.jfif', engine: '658cc', transmission: '5-Speed Manual / AGS', fuel: 'Petrol', seating: '4–5 Persons', mileage: '18–22 km/L', driveType: 'FWD', keyFeatures: 'ABS, Dual Airbags (VXL AGS), Power Steering, Power Windows, Immobilizer' },
+                { name: 'Cultus', category: ['Hatchback'], price: '4.5M', img: 'CULTUS.jfif', engine: '998cc', transmission: '5-Speed Manual / AGS', fuel: 'Petrol', seating: '5 Persons', mileage: '16–20 km/L', driveType: 'FWD', keyFeatures: 'ABS, Dual Airbags, Touchscreen Infotainment, Power Windows, Rear Parking Sensors' },
+                { name: 'Wagon R (Discontinued)', category: ['Hatchback'], price: '5.2M', img: 'WAGONR.jfif', engine: '998cc', transmission: '5-Speed Manual', fuel: 'Petrol', seating: '5 Persons', mileage: '14–18 km/L', driveType: 'FWD', keyFeatures: 'Spacious Cabin, Power Steering, ABS, Dual Airbags' },
+                { name: 'Swift', category: ['Hatchback'], price: '5.8M', img: 'SWIFT.jfif', engine: '1197cc', transmission: 'CVT', fuel: 'Petrol', seating: '5 Persons', mileage: '14–17 km/L', driveType: 'FWD', keyFeatures: 'Push Start, Cruise Control, Climate Control, LED Headlights, 6 Airbags' },
+                { name: 'Jimny', category: ['Jeeps'], price: '6.5M', img: 'JIMNY.jfif', engine: '1462cc Petrol', horsepower: '101 HP', torque: '130 Nm', transmission: '5-Speed Manual / 4-Speed Automatic', fuel: 'Petrol', seating: '4 Persons', mileage: '12–15 km/L', driveType: 'AllGrip Pro 4WD', keyFeatures: 'Low Range Gearbox, Hill Descent Control, Hill Hold Assist, LED Headlights, Cruise Control' }
+            ],
+            'Kia': [
+                { name: 'Picanto', category: ['Hatchback'], price: '4.8M', img: 'PICANTO.jfif', engine: '998cc', transmission: '5-Speed Manual / 4-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', mileage: '14–16 km/L', driveType: 'FWD', keyFeatures: 'ABS, Dual Airbags, Touchscreen, Rear Camera, Alloy Wheels' },
+                { name: 'Stonic', category: ['SUV'], price: '4.7M', img: 'STONIC.jfif', engine: '1368cc', horsepower: '99 HP', torque: '133 Nm', transmission: '6-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', mileage: '12–17 km/L', driveType: 'FWD', keyFeatures: '8-inch Touchscreen (CarPlay/Android Auto), Push Start, Cruise Control, Climate Control, LED DRLs, Dual Airbags, ABS, ESC, HAC, TPMS' },
+                { name: 'Sportage', category: ['SUV'], price: '8.5M', img: 'SPORTAGE.jfif', engine: '1999cc', horsepower: '155 HP', torque: '192 Nm', seating: '5 Persons', driveType: 'FWD' },
+                { name: 'Grand Carnival', category: ['MPV'], price: 'TBA', img: 'CARNIVAL.jfif', engine: '3470cc V6 Petrol', horsepower: '290 HP', torque: '355 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '8 Persons', mileage: '8–10 km/L', driveType: 'FWD', keyFeatures: 'Dual Sunroof, Dual Power Sliding Doors, Leather Seats, 12.3" Touchscreen, Bose Sound System, 360° Camera, ADAS' },
+                { name: 'Sportage HEV', category: ['Hybrid'], price: 'TBA', img: 'SPORTAGE.jfif', engine: '1598cc Turbo Hybrid', horsepower: '227 HP', torque: '350 Nm', transmission: '6-Speed Automatic', fuel: 'Hybrid', seating: '5 Persons', mileage: '18–20 km/L', driveType: 'FWD', keyFeatures: 'Panoramic Sunroof, ADAS, 360° Camera, Wireless Charging' }
+            ],
+            'United': [
+                { name: 'Pearl (Discontinued)', category: ['Hatchback'], price: 'NA', img: 'PEARL.jfif', engine: '800cc', transmission: '5-Speed Manual', fuel: 'Petrol', seating: '5 Persons', mileage: '14–16 km/L', driveType: 'FWD', keyFeatures: 'Power Windows, Power Steering, Rear Camera, Alloy Wheels' },
+                { name: 'Bravo (Discontinued)', category: ['Hatchback'], price: 'NA', img: 'BRAVO.jfif', engine: '800cc', transmission: '5-Speed Manual', fuel: 'Petrol', seating: '5 Persons', mileage: '13–16 km/L', driveType: 'FWD', keyFeatures: 'Power Windows, Power Steering, Alloy Wheels, Central Locking' }
+            ],
+            'Honda': [
+                { name: 'City', category: ['Sedan'], price: '7.1M', img: 'CITY.jfif', engine: '1199cc / 1498cc', horsepower: '88 HP / 119 HP', torque: '110 Nm / 145 Nm', transmission: '5-Speed Manual / CVT', fuel: 'Petrol', seating: '5 Persons', mileage: '13–17 km/L', driveType: 'FWD', keyFeatures: 'ABS, Airbags, Cruise Control, Push Start, Smart Key, Climate Control, Rear Camera, Touchscreen Infotainment' },
+                { name: 'Civic', category: ['Sedan'], price: '9.9M', img: 'CIVIC.jfif', engine: '1498cc Turbo', horsepower: '176 HP', torque: '240 Nm', transmission: 'CVT', fuel: 'Petrol', seating: '5 Persons', mileage: '11–14 km/L', driveType: 'FWD', keyFeatures: 'Honda SENSING, 6 Airbags, Sunroof, Digital Meter, Remote Start, Wireless Charger, Apple CarPlay & Android Auto' }
+            ],
+            'Hyundai': [
+                { name: 'Elantra', category: ['Sedan'], price: 'TBA', img: 'ELANTRA.jfif', engine: '1591cc / 1999cc', horsepower: '127 HP / 154 HP', torque: '155 Nm / 191 Nm', transmission: '6-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', mileage: '11–15 km/L', driveType: 'FWD', keyFeatures: 'Sunroof, Wireless Charging, Android Auto, Apple CarPlay, Rear Camera, Parking Sensors, ESC, Hill Assist' },
+                { name: 'Sonata', category: ['Sedan'], price: 'TBA', img: 'SONATA.jfif', engine: '1999cc / 2497cc Turbo', horsepower: '152 HP / 180 HP / 290 HP', torque: '192 Nm / 232 Nm / 422 Nm', transmission: '6-Speed Automatic / 8-Speed DCT', fuel: 'Petrol', seating: '5 Persons', mileage: '10–13 km/L', driveType: 'FWD', keyFeatures: 'Panoramic Sunroof, Adaptive Cruise Control, Heads-Up Display, Ventilated Seats, Bose Audio, Wireless Charging, 360° Camera' },
+                { name: 'Tucson', category: ['SUV'], price: '8.2M', img: 'TUCSON.jfif', engine: '1999cc / 1598cc Hybrid', horsepower: '154 HP / 226 HP', torque: '192 Nm / 350 Nm', seating: '5 Persons', driveType: 'FWD / AWD' },
+                { name: 'Santa Fe', category: ['SUV'], price: 'TBA', img: 'SANTAFE.jfif', engine: '2497cc', horsepower: '277 HP', torque: '422 Nm', seating: '7 Persons', driveType: 'AWD' },
+                { name: 'Staria', category: ['MPV'], price: 'TBA', img: 'STARIA.jfif', engine: '3470cc V6 Petrol', horsepower: '272 HP', torque: '331 Nm', transmission: '8-Speed Automatic', fuel: 'Petrol', seating: '9–11 Persons', mileage: '7–9 km/L', driveType: 'FWD', keyFeatures: 'Dual Sunroof, Power Sliding Doors, Leather Seats, 360° Camera, Blind Spot Monitor, Smart Power Tailgate' },
+                { name: 'Tucson Hybrid', category: ['Hybrid'], price: 'TBA', img: 'TUCSON.jfif', engine: '1598cc Turbo Hybrid', horsepower: '226 HP', torque: '350 Nm', transmission: '6-Speed Automatic', fuel: 'Hybrid', seating: '5 Persons', mileage: '17–20 km/L', driveType: 'AWD', keyFeatures: 'ADAS, Blind Spot Monitor, Panoramic Sunroof, 360° Camera' }
+            ],
+            'Changan': [
+                { name: 'Alsvin', category: ['Sedan'], price: 'TBA', img: 'ALSVIN.jfif', engine: '1370cc / 1480cc', horsepower: '99 HP / 105 HP', torque: '135 Nm / 145 Nm', transmission: '5-Speed Manual / 7-Speed DCT', fuel: 'Petrol', seating: '5 Persons', mileage: '12–15 km/L', driveType: 'FWD', keyFeatures: 'Sunroof (Lumiere), Leather Seats, Cruise Control, Reverse Camera, Parking Sensors, DRLs, Push Start' },
+                { name: 'Karvaan', category: ['MPV'], price: 'TBA', img: 'KARVAAN.jfif', engine: '999cc Petrol', horsepower: '68 HP', torque: '92 Nm', transmission: '5-Speed Manual', fuel: 'Petrol', seating: '7 Persons', mileage: '10–12 km/L', driveType: 'RWD', keyFeatures: 'Dual Sliding Doors, Power Steering, Air Conditioner, Spacious Cabin' }
+            ],
+            'Proton': [
+                { name: 'Saga', category: ['Sedan'], price: 'TBA', img: 'SAGA.jfif', engine: '1332cc', horsepower: '91 HP', torque: '117 Nm', transmission: '5-Speed Manual / 4-Speed Automatic', fuel: 'Petrol', seating: '5 Persons', mileage: '12–15 km/L', driveType: 'FWD', keyFeatures: 'ABS, Electronic Brake Distribution, Hill Hold Assist, Reverse Camera, Touchscreen, Push Start' },
+                { name: 'X70', category: ['SUV'], price: 'TBA', img: 'X70.jfif', engine: '1499cc Turbo', horsepower: '177 HP', torque: '255 Nm', transmission: '7-Speed DCT', seating: '5 Persons', driveType: 'FWD / AWD', mileage: '10–13 km/L', keyFeatures: 'ADAS, Panoramic Sunroof, 360° Camera, Leather Seats, Adaptive Cruise Control. Proton X70 ki local assembly Pakistan mein 2022 se shuru hui thi.' }
+            ],
+            'DFSK': [
+                { name: 'Glory 580 Pro', category: ['SUV'], price: 'TBA', img: 'GLORY580.jfif', engine: '1498cc Turbo', horsepower: '150 HP', torque: '220 Nm', transmission: 'CVT', seating: '7 Persons', driveType: 'FWD', mileage: '10–13 km/L', keyFeatures: 'Panoramic Sunroof, 360° Camera, Keyless Entry, Leather Seats' }
+            ],
+            'MG': [
+                { name: 'HS', category: ['SUV'], price: '8.1M', img: 'HS.jfif', engine: '1490cc Turbo', horsepower: '160 HP', torque: '250 Nm', seating: '5 Persons', driveType: 'FWD' },
+                { name: 'HS PHEV', category: ['Hybrid'], price: 'TBA', img: 'HS.jfif', engine: '1490cc Turbo Plug-in Hybrid', horsepower: '284 HP (Combined)', torque: '480 Nm', transmission: '10-Speed EDU', fuel: 'Plug-in Hybrid', seating: '5 Persons', mileage: '40+ km/L (Combined)', driveType: 'FWD', keyFeatures: 'Panoramic Sunroof, Adaptive Cruise Control, 360° Camera' },
+                { name: 'ZS EV', category: ['Electric'], price: 'TBA', img: 'ZSEV.jfif', battery: '50.3 kWh', horsepower: '176 HP', torque: '280 Nm', transmission: 'Single-Speed Automatic', driveType: 'FWD', seating: '5 Persons', range: '320–403 km', charging: 'AC & DC Fast Charging', keyFeatures: 'Panoramic Sunroof, 360° Camera, Adaptive Cruise Control, Apple CarPlay, Android Auto' }
+            ],
+            'Haval': [
+                { name: 'H6', category: ['SUV'], price: '11.5M', img: 'H6.jfif', engine: '1497cc Turbo / 1998cc Turbo / Hybrid', horsepower: '148 HP / 201 HP / 240 HP', torque: '230 Nm / 320 Nm / 530 Nm', seating: '5 Persons', driveType: 'FWD / AWD' },
+                { name: 'Jolion', category: ['SUV'], price: '8.5M', img: 'JOLION.jfif', engine: '1497cc Turbo / Hybrid', horsepower: '148 HP / 188 HP', torque: '220 Nm / 375 Nm', seating: '5 Persons', driveType: 'FWD' },
+                { name: 'H6 HEV', category: ['Hybrid'], price: 'TBA', img: 'H6.jfif', engine: '1497cc Turbo Hybrid', horsepower: '240 HP', torque: '530 Nm', transmission: 'Dedicated Hybrid Transmission (DHT)', fuel: 'Hybrid', seating: '5 Persons', mileage: '18–22 km/L', driveType: 'FWD', keyFeatures: 'Adaptive Cruise Control, Auto Parking, 360° Camera, ADAS' },
+                { name: 'Jolion HEV', category: ['Hybrid'], price: 'TBA', img: 'JOLION.jfif', engine: '1497cc Hybrid', horsepower: '188 HP', torque: '375 Nm', transmission: 'DHT', fuel: 'Hybrid', seating: '5 Persons', mileage: '18–22 km/L', driveType: 'FWD', keyFeatures: 'Lane Keep Assist, 360° Camera, Wireless Charging' }
+            ],
+            'Isuzu': [
+                { name: 'D-Max', category: ['Pickup'], price: 'TBA', img: 'DMAX.jfif', engine: '2999cc Turbo Diesel', horsepower: '187 HP', torque: '450 Nm', transmission: '6-Speed Manual / 6-Speed Automatic', fuel: 'Diesel', seating: '5 Persons', mileage: '10–13 km/L', driveType: '4x2 / 4x4', keyFeatures: 'Traction Control, Hill Start Assist, Hill Descent Control, 6 Airbags, Rear Camera, Touchscreen' }
+            ],
+            'JAC': [
+                { name: 'T9', category: ['Pickup'], price: 'TBA', img: 'T9.jfif', engine: '1999cc Turbo Diesel', horsepower: '168 HP', torque: '410 Nm', transmission: '8-Speed Automatic', fuel: 'Diesel', seating: '5 Persons', mileage: '10–12 km/L', driveType: '4x4', keyFeatures: '360° Camera, Adaptive Cruise Control, Lane Assist, Leather Seats, Wireless Charger, Sunroof' }
+            ],
+            'GWM': [
+                { name: 'Cannon Alpha', category: ['Pickup'], price: 'TBA', img: 'CANNON.jfif', engine: '1998cc Turbo Plug-in Hybrid', horsepower: '402 HP', torque: '750 Nm', transmission: '9-Speed Hybrid Automatic', fuel: 'Plug-in Hybrid', seating: '5 Persons', mileage: 'Up to 115 km (Electric Range)', driveType: '4x4', keyFeatures: 'Panoramic Sunroof, ADAS, 360° Camera, Ventilated Seats, Wireless Charging, 3,500 kg Towing Capacity' },
+                { name: 'Tank 500', category: ['Jeeps'], price: 'TBA', img: 'TANK500.jfif', engine: '1998cc Turbo Petrol + Hybrid', horsepower: '346 HP (HEV) / 402 HP (PHEV)', torque: 'Up to 750 Nm', transmission: '9-Speed Hybrid Automatic', fuel: 'Hybrid / Plug-in Hybrid', seating: '7 Seats (HEV), 5 Seats (PHEV)', mileage: '12–16 km/L', driveType: 'Intelligent 4WD', keyFeatures: 'Triple Differential Lock, Off-Road Driving Modes, 360° Camera, Panoramic Sunroof, Nappa Leather Seats, Adaptive Cruise Control, Lane Keep Assist, Blind Spot Monitoring, Wireless Charging, 14.6-inch Infotainment Screen' },
+                { name: 'Tank 500 HEV', category: ['Hybrid'], price: 'TBA', img: 'TANK500.jfif', engine: '1998cc Turbo Hybrid', horsepower: '346 HP (HEV)', torque: '648 Nm', transmission: '9-Speed Hybrid Automatic', fuel: 'Hybrid', seating: '7 Persons', mileage: '12–16 km/L', driveType: '4WD', keyFeatures: 'Off-Road Modes, Triple Differential Lock, ADAS, 360° Camera' }
+            ],
+            'BYD': [
+                { name: 'Atto 3', category: ['Electric'], price: 'TBA', img: 'ATTO3.jfif', battery: '49.9 / 60.5 kWh', horsepower: '201 HP', torque: '310 Nm', transmission: 'Single-Speed Automatic', driveType: 'FWD', seating: '5 Persons', range: '410–480 km', charging: 'AC & DC Fast Charging', keyFeatures: 'Panoramic Sunroof, 360° Camera, ADAS, Rotating Touchscreen, Wireless Charging' },
+                { name: 'Seal', category: ['Electric'], price: 'TBA', img: 'SEAL.jfif', battery: '82.5 kWh', horsepower: '308 HP / 523 HP (AWD)', torque: '360 Nm / 670 Nm', transmission: 'Single-Speed Automatic', driveType: 'RWD / AWD', seating: '5 Persons', range: '570 km', charging: 'DC Fast Charging', keyFeatures: 'Panoramic Roof, 15.6" Rotating Screen, ADAS, Wireless Charging' },
+                { name: 'Atto 2', category: ['Electric'], price: 'TBA', img: 'ATTO2.jfif', battery: '~45.1 kWh', horsepower: '174 HP', torque: '290 Nm', transmission: 'Single-Speed Automatic', driveType: 'FWD', seating: '5 Persons', range: 'Up to 380 km', charging: 'AC & DC Fast Charging', keyFeatures: 'ADAS, Panoramic Roof, 360° Camera, Wireless Charging, Apple CarPlay & Android Auto, Digital Instrument Cluster, LED Headlamps' }
+            ],
+            'Deepal': [
+                { name: 'S07', category: ['Electric'], price: 'TBA', img: 'S07.jfif', battery: '66.8 kWh', horsepower: '215 HP', torque: '320 Nm', transmission: 'Single-Speed Automatic', driveType: 'RWD', seating: '5 Persons', range: '485 km', charging: 'DC Fast Charging', keyFeatures: 'Panoramic Roof, 360° Camera, ADAS, Wireless Charging, 15.6" Touchscreen' },
+                { name: 'S05', category: ['Electric'], price: 'TBA', img: 'S05.jfif', battery: '27.28 kWh (LFP)', horsepower: '215 HP', torque: '320 Nm', transmission: 'Single-Speed Automatic', driveType: 'RWD', seating: '5 Persons', range: '170 km (Electric) / 1,000+ km (Total)', charging: 'DC Fast Charging (30-80% in ~20 mins)', keyFeatures: '15.4" Rotating Touchscreen, Panoramic Glass Roof, 360° Camera, ADAS, Wireless Apple CarPlay & Android Auto, Ventilated & Heated Seats, Wireless Charging, Vehicle-to-Load (V2L)' }
+            ],
+            'Dongfeng': [
+                { name: 'Box', category: ['Electric'], price: 'TBA', img: 'BOX.jfif', battery: '42.3 kWh', horsepower: '95 HP', torque: '160 Nm', transmission: 'Single-Speed Automatic', driveType: 'FWD', seating: '5 Persons', range: '330–430 km', charging: 'AC & DC Fast Charging', keyFeatures: 'Digital Instrument Cluster, Reverse Camera, Touchscreen, Cruise Control' }
+            ]
+        };
+
+        let allBrands = [
+            { name: 'Toyota', logo: 'TOYOTA.png' },
+            { name: 'Honda', logo: 'HONDA.png' },
+            { name: 'Suzuki', logo: 'SUZUKI.png' },
+            { name: 'Kia', logo: 'KIA.png' },
+            { name: 'United', logo: 'UNITED.png' },
+            { name: 'Hyundai', logo: 'HYUNDAI.png' },
+            { name: 'Changan', logo: 'CHANGAN.png' },
+            { name: 'Proton', logo: 'PROTON.png' },
+            { name: 'DFSK', logo: 'DFSK.png' },
+            { name: 'MG', logo: 'MG.png' },
+            { name: 'Haval', logo: 'HAVAL.png' },
+            { name: 'Isuzu', logo: 'ISUZU.png' },
+            { name: 'JAC', logo: 'JAC.png' },
+            { name: 'GWM', logo: 'GWM.png' },
+            { name: 'BYD', logo: 'BYD.png' },
+            { name: 'Deepal', logo: 'DEEPAL.png' },
+            { name: 'Dongfeng', logo: 'DONGFENG.png' }, 
+            { name: 'Mercedes-Benz', logo: 'MERCEDES.png' },
+            { name: 'BMW', logo: 'BMW.png' },
+            { name: 'Audi', logo: 'AUDI.png' },
+            { name: 'Lexus', logo: 'LEXUS.png' }, // Lexus Added
+            { name: 'Porsche', logo: 'PORSCHE.png' }, // Porsche Added
+            { name: 'Land Rover', logo: 'LANDROVER.png' } // Land Rover Added
+        ];
+
+        let currentCategory = '';
+
+        function showPage(id) {
+            ['hero','categories','brands','listings'].forEach(p => document.getElementById(p).classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            if(id === 'categories') renderCategories();
+        }
+
+        function renderCategories() {
+            const grid = document.getElementById('category-grid');
+            grid.innerHTML = '';
+            categories.forEach(cat => {
+                const el = document.createElement('div');
+                el.className = 'glass p-6 rounded-2xl text-center card-hover cursor-pointer';
+                el.innerHTML = `<div class='text-3xl mb-2'>${cat.icon}</div><div class='font-bold text-sm'>${cat.name}</div>`;
+                el.onclick = () => showBrands(cat.name);
+                grid.appendChild(el);
+            });
+        }
+
+        function showBrands(category) {
+            currentCategory = category;
+            showPage('brands');
+            const grid = document.getElementById('brand-grid');
+            grid.innerHTML = '';
+            const brandsToShow = categoryBrandMap[category] || [];
+            brandsToShow.forEach(name => {
+                const b = allBrands.find(item => item.name === name) || { name: name, logo: name.toUpperCase() + '.png' };
+                const el = document.createElement('div');
+                el.className = 'glass p-3 rounded-2xl text-center card-hover cursor-pointer';
+                el.innerHTML = `<div class='logo-container'>${b.logo ? `<img class='brand-logo' src='${b.logo}' alt='${b.name} logo'>` : '<span class="text-black font-bold text-[10px]">'+b.name+'</span>'}</div><div class='font-bold text-xs truncate'>${b.name}</div>`;
+                el.onclick = () => showListings(b.name);
+                grid.appendChild(el);
+            });
+        }
+
+        function showListings(brand) {
+            showPage('listings');
+            const grid = document.getElementById('listing-grid');
+            grid.innerHTML = '';
+            
+            let allModels = carData[brand] || [];
+            let models = allModels.filter(m => m.category.includes(currentCategory));
+            
+            if(models.length === 0) {
+                const el = document.createElement('div');
+                el.className = 'glass p-6 rounded-2xl text-center col-span-full';
+                el.innerHTML = `<h3 class='font-bold text-lg text-gray-400'>${brand} Models Coming Soon in this category</h3>`;
+                grid.appendChild(el);
+                return;
+            }
+
+            models.forEach(m => {
+                const el = document.createElement('div');
+                el.className = 'glass p-6 rounded-2xl text-center card-hover cursor-pointer flex flex-col justify-center items-center h-32 relative overflow-hidden';
+                el.innerHTML = `
+                    <h3 class='font-bold text-xl relative z-10'>${m.name}</h3>
+                    <span class='text-xs text-blue-400 mt-2 relative z-10'>Click for details</span>
+                `;
+                el.onclick = () => openModal(m);
+                grid.appendChild(el);
+            });
+        }
+
+        function openModal(car) {
+            document.getElementById('details-modal').classList.remove('hidden');
+            document.getElementById('modal-title').innerText = car.name;
+            
+            let priceText = 'Price: ' + car.price;
+            if (car.price !== 'TBA' && car.price !== 'NA') {
+                priceText = 'Estimated Price: PKR ' + car.price;
+            }
+            document.getElementById('modal-subtitle').innerText = priceText;
+            
+            const content = document.getElementById('modal-content');
+            
+            const makeSpecBox = (label, value) => {
+                if (!value) return '';
+                return `
+                    <div class='bg-white/5 p-3 rounded-xl border border-white/5'>
+                        <span class='text-gray-400 block text-[10px] uppercase tracking-wider mb-1'>${label}</span>
+                        <span class='font-bold text-sm'>${value}</span>
+                    </div>
+                `;
+            };
+
+            let specsHtml = '';
+            specsHtml += makeSpecBox('Body Style', car.category.join(', '));
+            
+            let formattedPrice = car.price;
+            if (car.price !== 'TBA' && car.price !== 'NA') {
+                formattedPrice = 'PKR ' + car.price;
+            }
+            specsHtml += makeSpecBox('Starting Price', formattedPrice);
+            
+            specsHtml += makeSpecBox('Engine', car.engine);
+            specsHtml += makeSpecBox('Battery', car.battery);
+            specsHtml += makeSpecBox('Horsepower', car.horsepower);
+            specsHtml += makeSpecBox('Torque', car.torque);
+            specsHtml += makeSpecBox('Transmission', car.transmission);
+            specsHtml += makeSpecBox('Top Speed', car.topSpeed); // Top Speed Added
+            specsHtml += makeSpecBox('Drive Type', car.driveType);
+            specsHtml += makeSpecBox('Fuel', car.fuel);
+            specsHtml += makeSpecBox('Charging', car.charging);
+            specsHtml += makeSpecBox('Range', car.range);
+            specsHtml += makeSpecBox('Mileage', car.mileage);
+            specsHtml += makeSpecBox('Seating', car.seating);
+
+            let featuresHtml = '';
+            if (car.keyFeatures) {
+                featuresHtml = `
+                    <div class='bg-white/5 p-4 rounded-xl border border-white/5 mt-3'>
+                        <span class='text-gray-400 block text-xs uppercase tracking-wider mb-1'>Key Features</span>
+                        <span class='font-medium text-sm leading-relaxed'>${car.keyFeatures}</span>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = `
+                <img src='${car.img}' onerror="this.src='https://images.unsplash.com/photo-1542362567-b05200219546?w=500'" class='w-full h-48 md:h-64 object-cover rounded-xl mb-6 shadow-lg border border-white/10' alt='${car.name}'>
+                <div class='grid grid-cols-2 sm:grid-cols-3 gap-3'>
+                    ${specsHtml}
+                </div>
+                ${featuresHtml}
+            `;
+        }
+
+        function closeModal() {
+            document.getElementById('details-modal').classList.add('hidden');
+        }
+
+        window.onload = () => { if(allBrands.length > 0) renderCategories(); };
+    </script>
+</body>
+</html>
